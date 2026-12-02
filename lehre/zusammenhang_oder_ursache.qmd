@@ -1,0 +1,593 @@
+---
+title: "Zusammenhang oder Ursache?"
+subtitle: "Eine Einführung in die lineare Regression"
+author: "Heike Hofmann"
+url: github.com/boku
+lang: de
+format:
+  revealjs:
+    theme: simple
+    slide-number: true
+    progress: true
+    controls: true
+    center: false
+    transition: fade
+    width: 1280
+    height: 720
+    margin: 0.08
+    fontsize: 30px
+    navigation-mode: linear
+    footer: "Zusammenhang oder Ursache? · Einführung in die lineare Regression"
+    title-slide-attributes:
+      data-background-image: "boku.svg"
+      data-background-size: "150px"
+      data-background-position: "bottom 30px right 30px"
+---
+
+```{r setup, warning=FALSE, message=FALSE}
+library(tidyverse)
+library(sf)
+library(ggplot2)
+library(latex2exp)
+theme_set(theme_bw(base_size = 18))
+code <- qrcode::qr_code("https://heike.github.io/BOKU/lehre/")
+qrcode::generate_svg(code, "boku.svg")
+```
+
+## Wie bestimmt man das Alter eines Baumes ohne ihn zu fällen?
+
+::::: columns
+
+::: {.column width="45%"}
+![](schönnbrunn-weihnachtsmarkt.jpg){fig-alt="Weihnachtsbaum vor Schönbrunn 2026"}
+:::
+
+::: {.column width="55%"}
+Bäume wachsen im Sommer schneller als im Winter. Das erzeugt Baumringe.
+
+![](https://thumb.wikimedia.org/wikipedia/commons/thumb/4/42/Tree_rings.jpg/1280px-Tree_rings.jpg?utm_source=de.wikipedia.org&utm_campaign=index&utm_content=thumbnail){fig-alt="Jahresringe" width=250px}
+
+<br>
+
+**Frage:** Welche anderen Maße könnten wir verwenden, um das Alter (ungefähr) zu bestimmen?
+
+::: {.incremental}
+
+- Baumhöhe
+- Kronendurchmesser
+- **Stammumfang**
+
+:::
+
+:::
+
+:::::
+
+::: notes
+Einstieg (ca. 1 min): beobachtete Zusammenhänge
+:::
+
+## Zusammenhang zwischen Pflanzjahr und Stammumfang
+
+Das Streudiagramm zeigt Werte für 10 Fichten aus dem [Wiener Baumkataster](https://www.wien.gv.at/umweltgut/public/grafik.aspx?ThemePage=11).
+
+
+::::: columns
+
+::: {.column width="47.5%"}
+
+
+```{r}
+#| echo: false
+#| message: false
+#| warning: false
+#| fig-alt: |
+#|   Das Streudiagramm zeigt Pflanzjahr (x) und Stammumfang (y) für zehn Fichten. 
+#|   Je älter der Baum ist, um so dicker der Stamm.
+#| fig-width: 5.5
+#| fig-height: 4
+library(ggplot2)
+daten <- data.frame(
+  PFLANZJAHR = c(1902, 1930, 1958, 1964, 1965, 1985, 1991, 1995, 2006, 2021),
+  STAMMUMFANG = c(278, 215, 178, 147, 123, 109, 73, 53, 37, 15))
+
+daten |> ggplot(aes(x = PFLANZJAHR, y = STAMMUMFANG)) + 
+  geom_point(size = 4, colour = "#0072B2") + ylim(c(0, NA)) 
+```
+
+
+:::
+
+::: {.column width="35%"}
+
+- x-Achse: Pflanzjahr 
+- y-Achse: Stammumfang (in cm)
+
+
+:::
+
+
+:::::
+
+Bäume werden im Alter von 2-5 Jahren in Parkanlagen gepflanzt, d.h. wir können das Pflanzjahr als **Proxy** für das Alter eines Baumes verwenden:
+
+$$ \text{Alter} \approx 2026 - \text{Pflanzjahr} + 3$$
+
+
+## Zusammenhang zwischen Stammumfang und Alter
+
+Das Streudiagramm zeigt Werte für 10 Fichten aus dem [Wiener Baumkatastar](https://www.wien.gv.at/umweltgut/public/grafik.aspx?ThemePage=11).
+
+
+::::: columns
+
+::: {.column width="47.5%"}
+
+
+```{r}
+#| echo: false
+#| message: false
+#| warning: false
+#| fig-alt: |
+#|   Das Streudiagramm zeigt Stammumfang (x) und Alter (y) für zehn Fichten. 
+#|   Je älter der Baum ist, um so dicker der Stamm.
+#| fig-width: 5.5
+#| fig-height: 4
+daten$Alter <- 2026 - daten$PFLANZJAHR + 3
+daten |> ggplot(aes(y = Alter, x = STAMMUMFANG)) + 
+  geom_point(size = 4, colour = "#0072B2") + xlim(c(0, NA)) + ylim(c(0, NA)) 
+```
+
+
+:::
+
+::: {.column width="50%"}
+
+- x-Achse: Stammumfang (in cm)
+- y-Achse: Alter (in Jahren seit Pflanzdatum +3)
+
+
+<br><br>
+
+**Frage:** Wie können wir den Zusammenhang zusammenfassen?
+
+::: {.incremental}
+
+- ältere Bäume haben tendenziell breitere Stammumfänge als jüngere Bäume
+- eine Gerade der Form y = a + bx fasst den linearen Trend zusammen
+- über den Daumen gepeilte Werte: $\widehat{a} \approx 0, \ \ \widehat{b} \approx 0.5$
+
+:::
+
+
+:::
+:::::
+
+
+
+
+<!-- ## Wie können wir den Zusammenhang beschreiben? -->
+
+<!-- Eine Gerade fasst den linearen Trend zusammen. -->
+
+<!-- - Steigt y tendenziell, wenn x steigt? -->
+<!-- - Wie stark verändert sich y im Mittel? -->
+<!-- - Wie gut passt eine Gerade zu den beobachteten Punkten? -->
+
+<!-- **Lineare Regression** beschreibt den Zusammenhang zwischen einer Zielvariable $Y$ und einer erklärenden Variable $X$. -->
+
+<!-- ::: notes -->
+<!-- Ca. 1 min. „Erklärende Variable“ ist zunächst eine Modellrolle, keine Behauptung über Kausalität. -->
+<!-- ::: -->
+
+## Das lineare Regressionsmodell
+
+linearer Zusammenhang zwischen Zielvariable $Y$ und erklärender Variable $X$:
+
+$$y_i = a + b x_i + \varepsilon_i$$
+
+Gegeben: 
+
+- $n$: Stichprobengrösse, d.h. Anzahl der beobachteten Wertepaare $(x_i, y_i)$, $1 \le i \le n$
+- $y_i$: beobachteter Wert der (abhängigen) Zielvariable
+- $x_i$: Wert der erklärenden Variable
+
+Unbekannt:
+
+- $a$: $y$-Achsenabschnitt
+- $b$: Steigung
+- $\varepsilon_i$: Fehlerterm, eine Abweichung, die das Modell nicht erklärt
+
+
+## Wenn wir Schätzer $\widehat{a}, \widehat{b}$ haben
+
+
+Mit Schätzwerten $\widehat{a}$ und $\widehat{b}$ für die Parameter $a$ und $b$ 
+
+- können wir Werte für $y$ vorhersagen:
+
+$$\widehat{y} = \widehat{a} + \widehat{b} x$$
+
+
+- definieren wir das **Residuum** eines Punktes als (vertikalen) Abstand zur Geraden:
+
+$$e_i = \widehat{\varepsilon_i} = y_i - \widehat{y}_i$$
+
+**Problem:** ohne weitere Annahmen, könnten wir jedes Wertepaar $(a, b)$ für ein Regressionsmodell verwenden
+
+## Wie findet man die “beste” Gerade? 
+
+
+**Ziel:** finde Werte $\widehat{a}, \widehat{b}$ für die Modellparameter $a$ und $b$ in $$y_i = a + b x_i + \varepsilon_i$$
+
+Annahmen:
+
+
+- die Fehlerterme sind unabhänging normalverteilt: $\varepsilon \stackrel{uiv}{\sim} N(0, \sigma^2)$
+
+- die Fehler $\varepsilon$ sind unabhängig von den beobachteten Werten $X$
+
+
+
+
+::: notes
+Annahmen für  Unabhängigkeit und Normalverteilung können in erweiterten Modellen gelockert werden.
+
+:::
+
+
+## Kleinste Quadrate Schätzer (LS Schätzer)
+
+Wähle $\widehat{a}$ und $\widehat{b}$ so, dass die **Summe der quadrierten Residuen** (RSS) möglichst klein wird:
+
+$$RSS(a,b) = \sum_{i=1}^n e_i^2 = \sum_{i=1}^{n}(y_i-\widehat{y}_i)^2  = \sum_{i=1}^{n}(y_i-a - b x_i)^2 \to \text{min}$$ 
+
+::: {.incremental}
+
+- Kleinste Quadrate Schätzer $\widehat{a}$ und $\widehat{b}$:
+$$ \widehat{b}  = \frac{n S_{xy} - S_x S_y}{n S_{xx} - S_x^2} \ \ \ \ \ \ \ \ \text{ und }  \ \ \ \ \ \  \widehat{a} = \frac{1}{n} S_y - \widehat{b} \frac{1}{n} S_{x}$$
+- Suffiziente Kenngrössen der Regression: $S_x, S_{xx}, S_y, S_{xy}$ und $S_{yy}$
+$$\begin{array}{lll} 
+S_x = \sum_{i=1}^n x_i & & S_{xx} = \sum_{i=1}^n x_i^2\\
+S_y = \sum_{i=1}^n y_i & & S_{yy} = \sum_{i=1}^n y_i^2\\
+S_{xy} = \sum_{i=1}^n x_i y_i\\
+\end{array}
+$$
+
+:::
+
+
+::: notes
+Ca. 2 min. Warum quadrieren? Positive und negative Abweichungen sollen sich nicht aufheben; große Abweichungen werden stärker gewichtet. 
+:::
+
+## Im Beispiel
+
+Mit den suffizienten Kenngrössen könnten wir alle wichtigen Modellparameter berechnen:
+
+$$n = 10, S_x = `r round(sum(daten$STAMMUMFANG), 1)`, S_{xx} = 213544, S_y = `r sum(daten$Alter)`, S_{yy} = 44421, S_{xy} = 96999$$
+
+<br>
+
+<br>
+
+
+In der Praxis verwenden wir Software, um eine Regressionsgerade anzupassen
+
+<br>
+
+R hat die Funktion `lm` für <u>L</u>ineare <u>M</u>odelle:
+
+```{r echo=TRUE}
+daten <- data.frame(
+  PFLANZJAHR = c(1902, 1930, 1958, 1964, 1965, 1985, 1991, 1995, 2006, 2021),
+  STAMMUMFANG = c(278, 215, 178, 147, 123, 109, 73, 53, 37, 15))
+daten$Alter <- 2026 - daten$PFLANZJAHR + 3
+
+m1 <- lm(Alter ~ STAMMUMFANG, data = daten)
+coefficients(m1)
+```
+
+
+## Das Alter einer Fichte
+
+lässt sich annäherungsweise über den folgenden Zusammenhang mit dem Stammumfang (x) beschreiben:
+
+```{r}
+m1 <- lm(Alter ~ STAMMUMFANG, data = daten)
+```
+
+$$\widehat{y} = 5.17 + 0.42 x$$
+
+
+::::: columns
+
+::: {.column width="47.5%"}
+
+
+```{r}
+#| echo: false
+#| message: false
+#| warning: false
+#| fig-alt: |
+#|   Das Streudiagramm zeigt Stammumfang (x) und Alter (y) für zehn Fichten. 
+#|   Je älter der Baum ist, um so dicker der Stamm. Die orange Linie zeigt die Regressionsgerade.
+#| fig-width: 5.5
+#| fig-height: 4
+daten |> ggplot(aes(y = Alter, x = STAMMUMFANG)) + 
+  xlim(c(0, NA)) + ylim(c(0, NA)) +
+  geom_smooth(method = "lm", se = FALSE,
+              linewidth = 1.3, colour = "#D55E00") +
+  geom_point(size = 4, colour = "#0072B2") 
+```
+
+
+:::
+
+::: {.column width="50%"}
+
+
+**Interpretation der Steigung:**
+
+Wenn ein Baum einen 10 cm weiteren Stammumfang hat, ist er laut Modell im Mittel 4.2 Jahre älter.
+
+<br>
+
+**Interpretation des $y$-Achsenabschnitts:**
+
+Geschätztes Alter bei einem Stammumfang von 0 cm. Offensichtlich hier nicht sinnvoll (d.h. junge Bäume wachsen über-linear schnell)
+:::
+:::::
+
+
+
+
+::: notes
+Ca. 2 min. Die Einheit der Steigung ausdrücklich nennen. Der Achsenabschnitt ist hier eine rechnerische Extrapolation und inhaltlich nicht sinnvoll: sehr junge Bäume wachsen schneller als linear.
+:::
+
+## Interaktiv: Wie gut passt das Modell?
+
+
+```{r}
+source("regression_svg.R")
+regression_svg(
+  data = daten |> dplyr::mutate(id = 1:dplyr::n()),
+  x = "STAMMUMFANG",
+  y = "Alter",
+  label = "id",
+  xlab = "STAMMUMFANG (in cm)",
+  ylab = "Alter",
+  xlim= c(0, 300), ylim = c(0, 150)
+)
+```
+
+
+
+## Wie gut passt das Modell?
+
+Das **Bestimmtheitsmaß** $R^2$ beschreibt, welcher Anteil der beobachteten Varianz von $Y$  durch das lineare Modell mit $X$ beschrieben wird.
+
+$$R^2 = 1 - \frac{RSS}{TSS} $$
+
+
+mit $TSS = \sum_{i = 1}^n \left(y_i - \bar{y} \right)^2$.
+
+::::: {.incremental}
+
+:::: columns
+
+::: {.column width="45%"}
+- Es gilt: $R^2$ liegt zwischen 0 und 1
+- Für $R^2 = 1$ müssen alle $(x, y)$ Wertepaare  auf einer Linie liegen.
+- $R^2$ ist gleich der quadrierten Korrelation von $X$ und $Y$ (wenn $a$ Teil des Modelles ist)
+
+
+- In unserem Beispiel: $$R^2 \approx `r round(summary(m1)$r.squared,2)` $$ <br>**Das ist ein sehr guter linearer Fit.**
+
+:::
+
+::: {.column width="50%"}
+
+```{r include=F}
+m1 <- lm(Alter~STAMMUMFANG, data = daten)
+
+daten |> ggplot(aes(y = Alter, x = STAMMUMFANG)) + 
+  xlim(c(0, NA)) + ylim(c(0, NA)) +
+  geom_smooth(method = "lm", se = FALSE,
+              linewidth = 1.3, colour = "#D55E00") +
+  geom_segment(aes(xend = STAMMUMFANG, yend = fitted(m1)),  colour = "grey30") +
+  geom_segment(aes(xend = STAMMUMFANG, yend = mean(daten$Alter)),  colour = "grey50", linetype = 2) +
+  geom_hline(yintercept = mean(daten$Alter), colour = "grey50") + 
+  geom_point(size = 4, colour = "#0072B2") +
+  geom_text(x = 0, y = mean(daten$Alter) + 5, hjust = 0,
+            label=TeX("y = \\bar{y}"), colour = "grey50") 
+```
+
+:::
+::::
+
+:::::
+
+::: notes
+Ca. 1 min. R2 nicht als „Prozent der Werte richtig vorhergesagt“ interpretieren. Es ist eine Beschreibung der Anpassung in diesen Daten.
+
+Aber: Ein hohes $R^2$ beweist weder einen kausalen Effekt noch, dass das Modell für Vorhersagen außerhalb der beobachteten Daten geeignet ist.
+
+:::
+
+## Vorsicht Falle! 
+
+**Zusammenhang ist nicht gleich Ursache**
+
+Auch ein hoher $R^2$ Wert ist kein Beweis dafür dass eine erklärende Variable die Ursache für die Zielvariable ist.
+
+
+Im Beispiel klar: ein breiterer Stamm ist nicht die Ursache für ein höheres Alter.
+
+<br> 
+
+Im allgemeinen können wir nicht annehmen, dass eine Variable die Ursache für die andere Variable bestimmt.
+
+
+::: {.incremental}
+
+- **Beobachtung**: Mehr Eisverkäufe gehen mit mehr Badeunfällen einher.
+- Das ist ein *statistischer Zusammenhang*.
+- Wenn wir die Anzahl der Eisverkäufe kennen, können wir die Anzahl der Badeunfälle vorhersagen aber nicht beeinflussen.
+- mögliche Drittvariablen: Temperatur, Bevölkerungsanzahl
+:::
+
+
+
+::: notes
+Ca. 1 min. Begriffe Zusammenhang, Erklärung und Ursache auseinanderhalten. Die gemeinsame Ursache heißt hier Drittvariable oder Confounder.
+:::
+
+## Was dürfen wir daraus schließen?
+
+::::: columns
+::: {.column width="50%"}
+**Das können wir sagen**
+:::
+
+::: {.column width="50%"}
+**Das können wir nicht sagen**
+:::
+
+:::::
+
+::::: columns
+::: {.column width="50%"}
+- Eisverkauf und Badeunfälle sind positiv korreliert.
+:::
+
+::: {.column width="50%"}
+- Mehr Eisverkauf verursacht mehr Badeunfälle.
+
+:::
+
+:::::
+
+::::: columns
+::: {.column width="50%"}
+- Eine Gerade beschreibt den beobachteten Trend gut.
+:::
+
+::: {.column width="50%"}
+- Die Steigung zeigt einen kausalen Effekt.
+
+:::
+
+:::::
+
+::::: columns
+::: {.column width="50%"}
+- Das Modell kann innerhalb des Datenbereichs Vorhersagen liefern.
+:::
+
+::: {.column width="50%"}
+- Das Modell erklärt den zugrunde liegenden Mechanismus.
+
+:::
+
+:::::
+
+
+::: notes
+Ca. 1 min. Die Unterscheidung zwischen Beschreibung, Vorhersage und kausaler Erklärung explizit machen.
+:::
+
+<!-- ## Drei Fragen, bevor wir „Ursache“ sagen -->
+
+<!-- 1.  **Zeitliche Reihenfolge:** Liegt die vermutete Ursache vor der Wirkung? -->
+<!-- 2.  **Drittvariablen:** Gibt es eine weitere Variable, die beide beeinflusst? -->
+<!-- 3.  **Studiendesign:** Wurden Bedingungen kontrolliert oder wurde randomisiert? -->
+
+<!-- Im Beispiel: Die **Temperatur** ist eine plausible Drittvariable. -->
+
+<!-- ::: notes -->
+<!-- Ca. 2 min. Es gibt weitere Anforderungen an kausale Schlussfolgerungen; diese drei Fragen sind ein erster Prüfrahmen, keine vollständige Checkliste. -->
+<!-- ::: -->
+
+<!-- ## Kurz überlegen: Was ist hier plausibel? -->
+
+<!-- ::: callout-tip -->
+<!-- Eine Stadt beobachtet: In Wochen mit mehr Eisverkauf gibt es mehr Badeunfälle. -->
+
+<!-- Welche Aussage ist am besten begründet? -->
+
+<!-- A. Eisverkauf verursacht Badeunfälle. -->
+
+<!-- B. Badeunfälle verursachen Eisverkäufe. -->
+
+<!-- C. Eine dritte Variable könnte beide Größen beeinflussen. -->
+<!-- ::: -->
+
+<!-- ::: notes -->
+<!-- Ca. 1 min. Erst abstimmen lassen, dann C diskutieren. Temperatur ist eine plausible Erklärung; weitere Faktoren wie Ferien oder Besucherzahlen sind ebenfalls denkbar. -->
+<!-- ::: -->
+
+## Das nehmen wir mit
+
+
+::::: columns
+
+::: {.column width="75%"}
+- Eine lineare Regression beschreibt einen **linearen Zusammenhang**.
+- Die Steigung quantifiziert die mittlere Veränderung der vorhergesagten Zielvariable pro Einheit von $X$.
+- Residuen beschreiben die Abweichungen zwischen Beobachtung und Modell.
+- $R^2$ beschreibt die Anpassung des Modells.
+- **Zusammenhang ist nicht automatisch Ursache.**
+
+:::
+
+::: {.column width="25%" }
+
+```{r}
+#| fig-width: 6
+#| fig-height: 6
+trees_raw <- read_csv("katastar-Nov-2026.csv")
+sample <- trees_raw |> filter(PFLANZJAHR!= 0) |> slice(grep("Gemeine Fichte", GATTUNG_ART)) 
+sample <- sample |> mutate(Alter = 2026-PFLANZJAHR+3)
+p1<- sample |> ggplot(aes(x = STAMMUMFANG, y = Alter)) + 
+  geom_point(color="#12552B", size = 4.5, alpha = 0.7) + facet_wrap(~GATTUNG_ART) + geom_smooth(method="lm", se=FALSE, colour = "grey30") 
+p1
+```
+
+```{r}
+#| fig-width: 2.75
+#| fig-height: 2.75
+library(leaflet)
+sample <- sample |> mutate(geometry = st_as_sfc(SHAPE, crs = 4326)) |>
+  st_as_sf(sf_column_name = "geometry")
+p2 <- sample |> leaflet() |> addTiles() |> addCircleMarkers(radius=3, color="#12552B")
+p2
+```
+
+:::
+:::::
+
+::: notes
+Abschluss (ca. 1 min): Zur Einstiegsfrage zurückkehren. Regression ist ein wichtiges Werkzeug für Beschreibung und Vorhersage. Kausale Aussagen brauchen zusätzliche Argumente und meist ein geeignetes Studiendesign.
+:::
+
+## So geht es das nächste Mal weiter
+
+- Wir bestimmen Verteilung für die Schätzer und Vorhersagen
+
+- Das erlaubt uns Konfidenzintervalle und Vorhersageintervalle zu berechnen und Aussagen über signifikante Werte zu machen
+
+- Graphische und numerische Model diagnostik
+
+## Denkanstösse
+
+- Verschieben Sie die Punkte im Streudiagramm: für welche Punkte bewirken minimale Veränderungen merkliche Effekte auf die Parameterwerte?
+
+- Im Beispiel geht die Regressionsgerade durch die Erwartungswerte in X und Y. Ist das immer der Fall?
+
+- Im Beispiel mit den Eisverkäufen sind sowohl Temperatur wie auch Bevölkerungsanzahl als Drittvariablen besprochen. Wie könnte man mehrere erklärenden Variablen ins Model passen?
+
+- Robert Matthews (2000) [Storks deliver Babies (p = 0.008)](https://onlinelibrary.wiley.com/doi/epdf/10.1111/1467-9639.00013) Teaching Statistics, 22 (2), p. 36--38.
+
+- Eine Sammlung von [zufälligen Korrelationsbeispiele](https://www.tylervigen.com/spurious-correlations)
